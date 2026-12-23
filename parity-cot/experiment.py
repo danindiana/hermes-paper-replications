@@ -144,7 +144,7 @@ class CausalSelfAttention(nn.Module):
 
 
 def make_causal_mask(total: int):
-    return torch.triu(torch.ones(total, total, dtype=torch.bool, device=DEVICE), diagonal=1)
+    return torch.triu(torch.ones(total, total, dtype=torch.bool), diagonal=1)
 
 
 class OneLayerTransformer(nn.Module):
@@ -188,7 +188,7 @@ class OneLayerTransformer(nn.Module):
         # heads
         self.heads = nn.ModuleList([nn.Linear(d, 1) for _ in range(T)])
         self.head_ans = nn.Linear(d, 1)
-        self.mask = make_causal_mask(total)
+        self.register_buffer("mask", make_causal_mask(total))
 
     def forward(self, bits, teacher_vals=None):
         b = bits.size(0)
@@ -281,7 +281,6 @@ def train_cot_teacher(bits, y, chain, n, d, steps, lr, seed):
     for step in range(1, steps + 1):
         opt.zero_grad()
         int_logits, ans_logit = model(bits_dev, teacher)
-        int_acc = ((int_logits > 0).float() == ((teacher + 1) / 2).float()).float().mean().item()
         int_loss = F.binary_cross_entropy_with_logits(int_logits, (teacher + 1) / 2)
         ans_loss = F.binary_cross_entropy_with_logits(ans_logit, (y_dev + 1) / 2)
         loss = int_loss + ans_loss
@@ -375,7 +374,7 @@ def main():
         ax.set_title(f"k-parity  n={n}, k={k}")
         ax.set_xlabel("training steps")
         ax.set_ylabel("accuracy on answer")
-        ax.set_ylim(0.85, 1.02)
+        ax.set_ylim(0.4, 1.02)
         ax.legend()
         ax.grid(alpha=0.3)
         fig.tight_layout()
@@ -405,7 +404,7 @@ def main():
         ax.set_title(f"k = {k} (solid=16, dashed=32, dotted=64)")
         ax.set_xlabel("training steps")
         ax.set_ylabel("answer accuracy")
-        ax.set_ylim(0.85, 1.02)
+        ax.set_ylim(0.4, 1.02)
         ax.legend(fontsize=7)
         ax.grid(alpha=0.3)
     fig.tight_layout()

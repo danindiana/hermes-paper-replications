@@ -1,12 +1,11 @@
 """Reference (hand-written) MATCH3 experiment: pairwise vs triadic vs HOMA-style fusion, one attention layer."""
 import torch, torch.nn as nn, torch.nn.functional as F, json, time, sys
-dev = 'cuda'
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 def make_batch(B, N, M, g):
     x = torch.randint(0, M, (B, N), generator=g)
     # y_i = exists j,z (any, incl. equal indices as in the paper's definition over all positions): x_i+x_j+x_z = 0 mod M
     s = (x[:, :, None] + x[:, None, :]) % M                      # B,N,N pair sums
     need = (-x) % M                                               # B,N value needed from a pair sum
-    present.scatter_(2, s.reshape(B, N * N)[:, None, :].expand(B, N, N * N)[:, :1].expand(B, N, N * N)[:, :1].expand(B, N, N * N), True) if False else None
     ps = torch.zeros(B, M, dtype=torch.bool); ps.scatter_(1, s.reshape(B, -1), True)
     y = ps.gather(1, need)                                        # B,N
     return x.to(dev), y.float().to(dev)
@@ -50,4 +49,5 @@ if __name__ == '__main__':
             for seed in [0, 1]:
                 r = run(kind, N, seed); res.append(dict(N=N, kind=kind, seed=seed, **r))
                 print(N, kind, seed, {k: round(v, 3) for k, v in r.items()}, f'{time.time()-t0:.0f}s', flush=True)
-                json.dump(res, open('results.json', 'w'))
+                with open('results.json', 'w', encoding='utf-8') as fh:
+                    json.dump(res, fh, indent=2)

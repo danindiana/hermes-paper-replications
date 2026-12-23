@@ -1,0 +1,36 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Graphviz
+        run: sudo apt-get update && sudo apt-get install -y graphviz
+      - name: Verify all diagrams render and have committed PNG/SVG
+        run: |
+          shopt -s nullglob
+          for f in diagrams/*.dot; do
+            base="${f%.dot}"
+            dot -Tsvg "$f" -o /dev/null
+            test -s "$base.png"
+            test -s "$base.svg"
+          done
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU PyTorch, NumPy, Matplotlib
+        run: |
+          pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
+          pip install --no-cache-dir numpy matplotlib
+      - name: Run replication integrity and CPU model smoke tests
+        run: python3 -m unittest discover -s tests -v

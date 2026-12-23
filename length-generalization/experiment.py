@@ -1,5 +1,5 @@
 import torch, torch.nn as nn, torch.nn.functional as F, math, json, sys, time
-dev = 'cuda'
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 V = 10; SEP = 10; PAD = 11; NV = 12; MAXL = 130
 def sample(task, B, lo, hi, g):
     L = int(torch.randint(lo, hi + 1, (1,), generator=g))
@@ -59,4 +59,5 @@ if __name__ == '__main__':
             for seed in [0, 1]:
                 r = run(task, pe, seed); res.append(dict(task=task, pe=pe, seed=seed, acc=r))
                 print(task, pe, seed, {k: round(v, 2) for k, v in r.items()}, f'{time.time()-t0:.0f}s', flush=True)
-                json.dump(res, open('results.json', 'w'))
+                with open('results.json', 'w', encoding='utf-8') as fh:
+                    json.dump(res, fh, indent=2)
